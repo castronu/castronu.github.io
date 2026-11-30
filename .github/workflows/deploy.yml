@@ -33,6 +33,35 @@ jobs:
             --exclude='.DS_Store' \
             --exclude='.claude' \
             ./ _site/
+      - name: Hide translated pages (redirect to English)
+        # Italian, French and Spanish are hidden for now. The source pages stay in the
+        # repo; in the published site each one becomes a redirect to its English page,
+        # so old links and indexed URLs land on English. Remove this step to bring them back.
+        run: |
+          redirect() {
+            cat > "_site/$1index.html" <<HTML
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <title>Redirecting&hellip;</title>
+          <link rel="canonical" href="https://www.diegocastronuovo.com$2">
+          <meta http-equiv="refresh" content="0; url=$2">
+          </head>
+          <body>
+          <p><a href="$2">Continue in English</a></p>
+          </body>
+          </html>
+          HTML
+          }
+          for lang in it fr es; do
+            redirect "$lang/" "/"
+            for page in production-audit ai-agents platform-engineering; do
+              redirect "$page/$lang/" "/$page/"
+            done
+            redirect "binario/$lang/" "/ai-agents/"
+            redirect "collaudo/$lang/" "/production-audit/"
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
